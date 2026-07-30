@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Шпигун Spy</title>
+    <style>
+        :root {
+            --bg-color: #0f0f11;
+            --card-color: #1a1a1e;
+            --accent-color: #ff3b30;
+            --spy-color: #ff3b30;
+            --civil-color: #27ae60;
+            --text-color: #ffffff;
+            --text-secondary: #a1a1aa;
+            --card-front-bg: #2c2c35;
+            --card-back-bg: #1a1a1e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+            transition: background-color 0.4s ease;
+        }
+
+        body.card-open {
+            background-color: #000000;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+            background-color: var(--card-color);
+            padding: 25px;
+            border-radius: 28px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+            text-align: center;
+            min-height: 520px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            z-index: 10;
+        }
+
+        h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+            letter-spacing: 1px;
+            font-weight: 800;
+        }
+
+        p {
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.4;
+            margin-bottom: 15px;
+        }
+
+        .setup-group {
+            margin-bottom: 15px;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        input[type="number"], select {
+            width: 100%;
+            padding: 14px;
+            background-color: #2c2c35;
+            border: 2px solid transparent;
+            border-radius: 14px;
+            color: white;
+            font-size: 16px;
+            outline: none;
+            transition: 0.2s;
+            -webkit-appearance: none;
+        }
+
+        input:focus {
+            border-color: var(--accent-color);
+        }
+
+        .btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 18px;
+            border-radius: 16px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.1s, opacity 0.3s, background-color 0.2s;
+            box-shadow: 0 5px 15px rgba(255, 59, 48, 0.3);
+        }
+
+        .btn-secondary {
+            background-color: #2c2c35;
+            color: var(--text-color);
+            box-shadow: none;
+            border: 1px solid #444;
+            padding: 14px;
+            font-size: 15px;
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+        }
+
+        /* ————————————— МОДАЛЬНЕ ВІКНО НАЛАШТУВАННЯ СЛІВ ————————————— */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(5px);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background-color: var(--card-color);
+            width: 100%;
+            max-width: 400px;
+            max-height: 85vh;
+            border-radius: 24px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 10px;
+        }
+
+        .modal-body {
+            overflow-y: auto;
+            flex-grow: 1;
+            text-align: left;
+            padding-right: 5px;
+        }
+
+        .cat-block {
+            background-color: #2c2c35;
+            border-radius: 14px;
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+
+        .cat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 15px;
+            cursor: pointer;
+            background-color: #272730;
+        }
+
+        .cat-header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-grow: 1;
+        }
+
+        .cat-title {
+            font-weight: bold;
+            font-size: 15px;
+        }
+
+        .words-list {
+            display: none;
+            padding: 10px 15px;
+            background-color: #202026;
+            border-top: 1px solid #333;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .words-list.open {
+            display: grid;
+        }
+
+        .word-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #ddd;
+            cursor: pointer;
+        }
+
+        .word-item input[type="checkbox"], .cat-header input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent-color);
+            cursor: pointer;
+        }
+
+        .cat-tools {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 8px;
+            padding: 0 5px;
+        }
+
+        .btn-small {
+            background: none;
+            border: none;
+            color: var(--accent-color);
+            font-size: 11px;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        /* ————————————— СТИЛІ КАРТКИ ————————————— */
+        .card-container {
+            perspective: 1000px;
+            width: 100%;
+            height: 250px;
+            margin: 15px 0;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .card-flip {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .card-container.flipped .card-flip {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+        }
+
+        .card-front {
+            background-color: var(--card-front-bg);
+            border: 4px dashed #444;
+            color: var(--text-secondary);
+        }
+
+        .card-front-icon {
+            font-size: 50px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .card-front-text {
+            font-size: 18px;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+
+        .card-back {
+            background-color: var(--card-back-bg);
+            transform: rotateY(180deg);
+            border: 4px solid transparent;
+        }
+
+        .card-back.is-spy {
+            border-color: var(--spy-color);
+            color: var(--spy-color);
+            box-shadow: 0 0 20px rgba(255, 59, 48, 0.4);
+        }
+
+        .card-back.is-civil {
+            border-color: var(--civil-color);
+            color: var(--civil-color);
+            box-shadow: 0 0 20px rgba(39, 174, 96, 0.4);
+        }
+
+        .role-icon {
+            font-size: 55px;
+            margin-bottom: 10px;
+        }
+
+        .role-name {
+            font-size: 26px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .location-name {
+            font-size: 18px;
+            color: white;
+            font-weight: 600;
+            background: rgba(255,255,255,0.1);
+            padding: 8px 15px;
+            border-radius: 10px;
+        }
+
+        .timer {
+            font-size: 56px;
+            font-weight: 800;
+            font-family: 'Courier New', Courier, monospace;
+            color: var(--accent-color);
+            margin: 30px 0;
+            letter-spacing: -2px;
+            text-shadow: 0 0 15px rgba(255, 59, 48, 0.5);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .btn-wrapper {
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Екран НАЛАШТУВАННЯ -->
+    <div id="screen-setup">
+        <h1>ШПИГУН 🕵️‍♂️</h1>
+        <p>Налаштування гри</p>
+        
+        <div class="setup-group">
+            <label for="player-count">Кількість гравців (3-12)</label>
+            <input type="number" id="player-count" min="3" max="12" value="4" pattern="\d*">
+        </div>
+
+        <div class="setup-group">
+            <label>Словник слів</label>
+            <button class="btn btn-secondary" onclick="openWordsModal()">⚙️ Налаштувати категорії та слова (<span id="active-words-count">0</span>)</button>
+        </div>
+
+        <div class="setup-group">
+            <label for="game-time">Час обговорення</label>
+            <select id="game-time">
+                <option value="3">3 хвилини</option>
+                <option value="5" selected>5 хвилин</option>
+                <option value="7">7 хвилин</option>
+                <option value="10">10 хвилин</option>
+            </select>
+        </div>
+
+        <button class="btn" onclick="startGame()">Почати раунд</button>
+    </div>
+
+    <!-- Екран ПОКАЗУ КАРТКИ -->
+    <div id="screen-pass" class="hidden">
+        <div>
+            <h2 id="pass-instruction" style="font-size: 24px; margin-bottom: 5px;">Гравець 1</h2>
+            <p id="pass-sub-text" style="font-size: 14px; margin-bottom: 10px;">Переконайся, що ніхто не підглядає!</p>
+        </div>
+        
+        <div class="card-container" id="card-trigger" onclick="handleCardClick()">
+            <div class="card-flip">
+                <div class="card-face card-front">
+                    <div class="card-front-icon">👤</div>
+                    <div class="card-front-text">НАТИСНИ,<br>ЩОБ ПОБАЧИТИ</div>
+                </div>
+                
+                <div class="card-face card-back" id="card-back-face">
+                    <div id="role-content"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="btn-wrapper">
+            <button class="btn hidden" id="next-player-btn" onclick="nextPlayerStep()">Готово, передати далі</button>
+        </div>
+    </div>
+
+    <!-- Екран ТАЙМЕРУ -->
+    <div id="screen-game" class="hidden">
+        <h1>Граємо! ⏱️</h1>
+        <p>Задавайте питання, шукайте шпигуна чи слово.</p>
+        
+        <div class="timer" id="timer-display">05:00</div>
+        
+        <button class="btn" style="background-color: #f39c12; margin-bottom: 12px; box-shadow: 0 5px 15px rgba(243, 156, 18, 0.3);" onclick="toggleTimer()" id="btn-pause">Пауза</button>
+        <button class="btn" style="background-color: #333; box-shadow: none;" onclick="resetToSetup()">Завершити</button>
+    </div>
+</div>
+
+<!-- МОДАЛЬНЕ ВІКНО НАЛАШТУВАННЯ СЛІВ -->
+<div id="words-modal" class="modal hidden">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 style="font-size: 18px;">Вибір категорій та слів</h3>
+            <span style="cursor: pointer; font-size: 24px;" onclick="closeWordsModal()">&times;</span>
+        </div>
+        <div class="modal-body" id="modal-categories-list">
+            <!-- Динамічно заповнюється через JS -->
+        </div>
+        <button class="btn" style="margin-top: 15px; padding: 14px;" onclick="closeWordsModal()">Зберегти та закрити</button>
+    </div>
+</div>
+
+<script>
+    const defaultDict = {
+        locations: {
+            name: "📍 Локації",
+            words: ["Лікарня", "Школа", "Ресторан", "Садочок", "Банк", "Пляж", "Театр", "Пожежна частина", "Цирк шапіто", "Супермаркет", "Поліцейська дільниця", "Заправка", "Аеропорт", "Пасажирський літак", "Поїзд", "Піратський корабель", "Готель", "Бібліотека", "Музей"]
+        },
+        countries: {
+            name: "🌍 Країни",
+            words: ["Японія", "Франція", "Італія", "Іспанія", "Німеччина", "Велика Британія", "США", "Канада", "Австралія", "Бразилія", "Португалія", "Греція", "Швейцарія", "Нідерланди", "Австрія", "Норвегія", "Швеція", "Данія", "Польща", "Чехія", "Мексика", "Аргентина", "Єгипет", "Туреччина", "Об'єднані Арабські Емірати", "Таїланд", "Південна Корея", "Північна Корея", "Ісландія", "Ірландія", "Бельгія", "Хорватія", "Фінляндія", "Індія", "Марокко", "Грузія", "Естонія", "Латвія", "Литва", "Угорщина", "Словаччина", "Мальта", "Люксембург", "Уругвай"]
+        },
+        food: {
+            name: "🍕 Їжа",
+            words: ["Піца", "Суші", "Паста", "Бургер", "Тако", "Круасан", "Борщ", "Лазанья", "Кебаб", "Стейк", "Каррі", "Хачапурі", "Пельмені", "Гуляш"]
+        },
+        animals: {
+            name: "🦁 Тварини",
+            words: ["Лев", "Тигр", "Слон", "Жираф", "Панда", "Вовк", "Ведмідь", "Кенгуру", "Дельфін", "Орел", "Пінгвін", "Зебра", "Гепард", "Фламінго", "Коала", "Лисиця", "Сова", "Крокодил", "Носоріг", "Бегемот", "Лінивець"]
+        }
+    };
+
+    let activeWordsState = {};
+
+    function initWordsState() {
+        const saved = localStorage.getItem('spy_active_words');
+        if (saved) {
+            activeWordsState = JSON.parse(saved);
+        } else {
+            for (let catKey in defaultDict) {
+                activeWordsState[catKey] = {};
+                defaultDict[catKey].words.forEach(w => {
+                    activeWordsState[catKey][w] = true;
+                });
+            }
+        }
+        updateActiveWordsCountDisplay();
+    }
+
+    function saveWordsState() {
+        localStorage.setItem('spy_active_words', JSON.stringify(activeWordsState));
+        updateActiveWordsCountDisplay();
+    }
+
+    function getActiveWordsList() {
+        let list = [];
+        for (let catKey in activeWordsState) {
+            for (let word in activeWordsState[catKey]) {
+                if (activeWordsState[catKey][word]) {
+                    list.push(word);
+                }
+            }
+        }
+        return list;
+    }
+
+    function updateActiveWordsCountDisplay() {
+        const count = getActiveWordsList().length;
+        document.getElementById('active-words-count').innerText = count;
+    }
+
+    // --- ВЛАШТУВАННЯ МОДАЛЬНОГО ВІКНА ТА БЕЗПЕЧНЕ ОНОВЛЕННЯ СТАНУ ---
+    function openWordsModal() {
+        renderModalCategories();
+        document.getElementById('words-modal').classList.remove('hidden');
+    }
+
+    function closeWordsModal() {
+        document.getElementById('words-modal').classList.add('hidden');
+        saveWordsState();
+    }
+
+    function renderModalCategories() {
+        const container = document.getElementById('modal-categories-list');
+        container.innerHTML = '';
+
+        for (let catKey in defaultDict) {
+            const catData = defaultDict[catKey];
+            const catState = activeWordsState[catKey] || {};
+            
+            const totalWords = catData.words.length;
+            const enabledCount = catData.words.filter(w => catState[w]).length;
+            const isAllChecked = enabledCount === totalWords;
+
+            const catBlock = document.createElement('div');
+            catBlock.className = 'cat-block';
+
+            let wordsHTML = catData.words.map(w => `
+                <label class="word-item">
+                    <input type="checkbox" data-word="${w}" ${catState[w] ? 'checked' : ''} onchange="toggleWord('${catKey}', '${w}', this.checked)">
+                    <span>${w}</span>
+                </label>
+            `).join('');
+
+            catBlock.innerHTML = `
+                <div class="cat-header">
+                    <div class="cat-header-left" onclick="toggleCatAccordion('${catKey}')">
+                        <span class="cat-title" id="cat-title-${catKey}">${catData.name} (${enabledCount}/${totalWords})</span>
+                    </div>
+                    <input type="checkbox" id="cat-main-cb-${catKey}" ${isAllChecked ? 'checked' : ''} onchange="toggleEntireCategory('${catKey}', this.checked)">
+                </div>
+                <div class="words-list" id="cat-words-${catKey}">
+                    <div class="cat-tools" style="grid-column: 1 / -1;">
+                        <button class="btn-small" onclick="setCategoryWordsState('${catKey}', true)">Обрати все</button>
+                        <button class="btn-small" onclick="setCategoryWordsState('${catKey}', false)">Зняти все</button>
+                    </div>
+                    ${wordsHTML}
+                </div>
+            `;
+            container.appendChild(catBlock);
+        }
+    }
+
+    function toggleCatAccordion(catKey) {
+        const listEl = document.getElementById(`cat-words-${catKey}`);
+        listEl.classList.toggle('open');
+    }
+
+    // Оновлення окремого слова без перемалювання всього списку
+    function toggleWord(catKey, word, isChecked) {
+        if (!activeWordsState[catKey]) activeWordsState[catKey] = {};
+        activeWordsState[catKey][word] = isChecked;
+        saveWordsState();
+        updateCategoryHeaderUI(catKey);
+    }
+
+    // Масове включення/виключення слів у категорії без згортання
+    function toggleEntireCategory(catKey, isChecked) {
+        if (!activeWordsState[catKey]) activeWordsState[catKey] = {};
+        defaultDict[catKey].words.forEach(w => {
+            activeWordsState[catKey][w] = isChecked;
+        });
+        
+        // Оновлюємо галочки слів у DOM без перемалювання
+        const listEl = document.getElementById(`cat-words-${catKey}`);
+        if (listEl) {
+            const checkboxes = listEl.querySelectorAll('input[type="checkbox"]');
+            checkboxes.forEach(cb => cb.checked = isChecked);
+        }
+
+        saveWordsState();
+        updateCategoryHeaderUI(catKey);
+    }
+
+    function setCategoryWordsState(catKey, isChecked) {
+        toggleEntireCategory(catKey, isChecked);
+    }
+
+    // Оновлення заголовку категорії (лічильника та головного чекбоксу)
+    function updateCategoryHeaderUI(catKey) {
+        const catData = defaultDict[catKey];
+        const catState = activeWordsState[catKey] || {};
+        const totalWords = catData.words.length;
+        const enabledCount = catData.words.filter(w => catState[w]).length;
+        
+        const titleEl = document.getElementById(`cat-title-${catKey}`);
+        const mainCbEl = document.getElementById(`cat-main-cb-${catKey}`);
+
+        if (titleEl) titleEl.innerText = `${catData.name} (${enabledCount}/${totalWords})`;
+        if (mainCbEl) mainCbEl.checked = (enabledCount === totalWords);
+    }
+
+    // --- АЛГОРИТМ РАНДОМУ ШПИГУНА ---
+    let lastSpies = []; 
+    let state = {
+        totalPlayers: 4,
+        spyIndex: -1,
+        currentLoc: "",
+        currentPlayer: 0,
+        roles: [],
+        isCardFlipped: false
+    };
+
+    let timerInterval = null;
+    let timeLeft = 0;
+    let isTimerRunning = false;
+
+    function getWeightedSpyIndex(count) {
+        let weights = [];
+        for (let i = 0; i < count; i++) {
+            let weight = 100;
+            const indexInHistory = lastSpies.indexOf(i);
+            
+            if (indexInHistory !== -1) {
+                if (indexInHistory === lastSpies.length - 1) weight = 10;
+                else if (indexInHistory === lastSpies.length - 2) weight = 50;
+            } else {
+                weight = 130;
+            }
+            weights.push(weight);
+        }
+
+        const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+        let randomValue = Math.random() * totalWeight;
+
+        for (let i = 0; i < count; i++) {
+            randomValue -= weights[i];
+            if (randomValue <= 0) {
+                lastSpies.push(i);
+                if (lastSpies.length > 3) lastSpies.shift();
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    function startGame() {
+        const inputCount = parseInt(document.getElementById('player-count').value);
+        if (isNaN(inputCount) || inputCount < 3 || inputCount > 12) {
+            alert("Будь ласка, вкажіть від 3 до 12 гравців.");
+            return;
+        }
+
+        const activeWords = getActiveWordsList();
+        if (activeWords.length === 0) {
+            alert("У вас не обрано жодного слова! Перейдіть у налаштування слів та увімкніть хоча б декілька.");
+            return;
+        }
+
+        state.totalPlayers = inputCount;
+        state.currentLoc = activeWords[Math.floor(Math.random() * activeWords.length)];
+        state.spyIndex = getWeightedSpyIndex(state.totalPlayers);
+
+        state.roles = [];
+        for (let i = 0; i < state.totalPlayers; i++) {
+            if (i === state.spyIndex) {
+                state.roles.push({ isSpy: true });
+            } else {
+                state.roles.push({ isSpy: false, location: state.currentLoc });
+            }
+        }
+
+        state.currentPlayer = 0;
+        showScreen('screen-pass');
+        setupPassScreen();
+    }
+
+    function setupPassScreen() {
+        document.getElementById('pass-instruction').innerText = `Гравець ${state.currentPlayer + 1}`;
+        
+        const container = document.getElementById('card-trigger');
+        const backFace = document.getElementById('card-back-face');
+        const roleContent = document.getElementById('role-content');
+        const btnNext = document.getElementById('next-player-btn');
+
+        container.classList.remove('flipped');
+        container.style.pointerEvents = 'auto';
+        btnNext.classList.add('hidden');
+        state.isCardFlipped = false;
+        document.body.classList.remove('card-open');
+
+        const roleData = state.roles[state.currentPlayer];
+        if (roleData.isSpy) {
+            backFace.className = 'card-face card-back is-spy';
+            roleContent.innerHTML = `
+                <div class="role-icon">🕵️‍♂️</div>
+                <div class="role-name">Ти Шпигун</div>
+                <div style="color: #aaa; font-size: 13px;">Твоє завдання: дізнатися слово і не видати себе.</div>
+            `;
+        } else {
+            backFace.className = 'card-face card-back is-civil';
+            roleContent.innerHTML = `
+                <div class="role-icon">📍</div>
+                <div class="role-name">Мирний</div>
+                <div class="location-name">${roleData.location}</div>
+            `;
+        }
+    }
+
+    function handleCardClick() {
+        if (!state.isCardFlipped) {
+            const container = document.getElementById('card-trigger');
+            const btnNext = document.getElementById('next-player-btn');
+
+            container.classList.add('flipped');
+            state.isCardFlipped = true;
+            document.body.classList.add('card-open');
+            btnNext.classList.remove('hidden');
+            container.style.pointerEvents = 'none';
+        }
+    }
+
+    function nextPlayerStep() {
+        const container = document.getElementById('card-trigger');
+        container.classList.remove('flipped');
+        document.body.classList.remove('card-open');
+
+        setTimeout(() => {
+            state.currentPlayer++;
+            if (state.currentPlayer < state.totalPlayers) {
+                setupPassScreen();
+            } else {
+                startTimerPhase();
+            }
+        }, 300);
+    }
+
+    function startTimerPhase() {
+        showScreen('screen-game');
+        const minutes = parseInt(document.getElementById('game-time').value);
+        timeLeft = minutes * 60;
+        updateTimerDisplay();
+        isTimerRunning = false;
+        toggleTimer();
+    }
+
+    function updateTimerDisplay() {
+        const mins = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+        const secs = (timeLeft % 60).toString().padStart(2, '0');
+        document.getElementById('timer-display').innerText = `${mins}:${secs}`;
+    }
+
+    function toggleTimer() {
+        const btn = document.getElementById('btn-pause');
+        if (isTimerRunning) {
+            clearInterval(timerInterval);
+            btn.innerText = "Продовжити";
+            btn.style.backgroundColor = "#27ae60";
+            btn.style.boxShadow = "0 5px 15px rgba(39, 174, 96, 0.3)";
+        } else {
+            timerInterval = setInterval(() => {
+                if (timeLeft > 0) {
+                    timeLeft--;
+                    updateTimerDisplay();
+                } else {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    document.getElementById('timer-display').style.color = '#fff';
+                    document.getElementById('timer-display').innerText = "ЧАС!";
+                    alert("⏱️ ЧАС ВИЙШОВ!\nОбговорення завершено. Починаємо голосування.");
+                }
+            }, 1000);
+            btn.innerText = "Пауза";
+            btn.style.backgroundColor = "#f39c12";
+            btn.style.boxShadow = "0 5px 15px rgba(243, 156, 18, 0.3)";
+        }
+        isTimerRunning = !isTimerRunning;
+    }
+
+    function resetToSetup() {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        document.getElementById('timer-display').style.color = 'var(--accent-color)';
+        showScreen('screen-setup');
+    }
+
+    function showScreen(screenId) {
+        document.getElementById('screen-setup').classList.add('hidden');
+        document.getElementById('screen-pass').classList.add('hidden');
+        document.getElementById('screen-game').classList.add('hidden');
+        document.getElementById(screenId).classList.remove('hidden');
+    }
+
+    initWordsState();
+</script>
+
+</body>
+</html>
